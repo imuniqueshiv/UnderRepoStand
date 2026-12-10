@@ -1,0 +1,55 @@
+name: Contributor desk
+on:
+  issues:
+    types: [opened, assigned, unassigned, closed, reopened, transferred]
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    branches: [main]
+    types:
+      [
+        opened,
+        edited,
+        synchronize,
+        reopened,
+        ready_for_review,
+        converted_to_draft,
+        closed,
+      ]
+  workflow_run:
+    workflows: [Repository validation]
+    types: [completed]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      stale_mode:
+        description: Preview or apply the 48-hour PR age policy
+        type: choice
+        default: off
+        options: ["off", dry-run, close]
+permissions: {}
+concurrency:
+  group: underrepostand-contributor-desk
+  queue: max
+jobs:
+  reconcile:
+    if: github.repository == 'imuniqueshiv/UnderRepoStand' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - run: node .github/scripts/run.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STALE_PR_MODE: ${{ inputs.stale_mode || vars.STALE_PR_MODE || 'off' }}

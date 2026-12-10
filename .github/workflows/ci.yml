@@ -1,0 +1,26 @@
+name: Repository validation
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "47 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Validate starter
+    runs-on: ubuntu-latest
+    env:
+      PAGES_BASE_PATH: /UnderRepoStand
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run validate:full
+      - run: npm run smoke:pages

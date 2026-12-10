@@ -1,0 +1,17 @@
+name: Bug report
+description: Report a reproducible problem with the explorer or project tools.
+labels: [bug]
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the public repository URL, browser, or Node version when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true

@@ -1,0 +1,16 @@
+name: Feature proposal
+description: Suggest an improvement for someone exploring a repository.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How would we verify the improvement?
+    validations:
+      required: true

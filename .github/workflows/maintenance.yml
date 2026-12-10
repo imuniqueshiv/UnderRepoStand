@@ -1,0 +1,85 @@
+name: Repository maintenance
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        description: Repository task
+        options: [labels, gallery]
+      apply:
+        type: boolean
+        description: Apply labels or open a gallery PR
+        default: false
+permissions: {}
+concurrency:
+  group: underrepostand-maintenance
+  queue: max
+jobs:
+  preview:
+    if: github.repository == 'imuniqueshiv/UnderRepoStand' && github.ref == 'refs/heads/main' && !inputs.apply
+    permissions:
+      contents: read
+      issues: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - run: node .github/scripts/maintenance.mjs "$TASK"
+        env:
+          TASK: ${{ inputs.task }}
+          GITHUB_TOKEN: ${{ github.token }}
+  labels:
+    if: github.repository == 'imuniqueshiv/UnderRepoStand' && github.ref == 'refs/heads/main' && inputs.apply && inputs.task == 'labels'
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - run: node .github/scripts/maintenance.mjs labels --apply
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+  gallery:
+    if: github.repository == 'imuniqueshiv/UnderRepoStand' && github.ref == 'refs/heads/main' && inputs.apply && inputs.task == 'gallery'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/heads/main
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - run: node .github/scripts/maintenance.mjs gallery --apply
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Open gallery pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet -- README.md && exit 0
+          branch="docs/contributors-$(git rev-parse --short=16 HEAD)"
+          if gh pr view "$branch" --json url; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add -- README.md
+          git commit -m 'docs: refresh contributors'
+          if git ls-remote --exit-code --heads origin "$branch"; then
+            git fetch origin "$branch"
+            git diff --quiet HEAD FETCH_HEAD
+          else
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          gh pr create --base main --head "$branch" --title 'Refresh contributor gallery' --body 'Update the marked contributor block from GitHub contribution counts.'
